@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Blog - Home</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f5f7;
+      color: #1a1a1a;
+      line-height: 1.6;
+    }
+
+    header {
+      background: #1e1e2f;
+      color: white;
+      padding: 24px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: #aab;
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+
+    #status {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+
+    #status.error {
+      color: #c0392b;
+    }
+
+    .post-card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      border-left: 4px solid #4a4ae0;
+    }
+
+    .post-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #1e1e2f;
+    }
+
+    .post-meta {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
+    .post-meta span {
+      margin-right: 14px;
+    }
+
+    .post-content {
+      font-size: 15px;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .post-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      background: #eef0fb;
+      color: #4a4ae0;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+
+    .refresh-btn {
+      display: block;
+      margin: 0 auto 20px auto;
+      padding: 8px 18px;
+      background: #4a4ae0;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .refresh-btn:hover {
+      background: #3939c2;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📝 My Blog</h1>
+    <p>Latest posts from the community</p>
+  </header>
+
+  <div class="container">
+    <button class="refresh-btn" onclick="loadPosts()">🔄 Refresh Posts</button>
+    <div id="status"></div>
+    <div id="posts"></div>
+  </div>
+
+  <script>
+    // Change this if your API runs on a different host/port
+    const API_BASE_URL = 'http://localhost:3000';
+
+    const statusEl = document.getElementById('status');
+    const postsEl = document.getElementById('posts');
+
+    async function loadPosts() {
+      statusEl.className = '';
+      statusEl.textContent = 'Loading posts...';
+      postsEl.innerHTML = '';
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/posts?sortBy=createdAt&order=desc`);
+
+        if (!response.ok) {
+          throw new Error(`Server responded with status ${response.status}`);
+        }
+
+        const result = await response.json();
+        const posts = result.data || [];
+
+        if (posts.length === 0) {
+          statusEl.textContent = '';
+          postsEl.innerHTML = `
+            <div class="empty-state">
+              <p>No blog posts yet 📭</p>
+              <p>Create one via the API to see it here!</p>
+            </div>
+          `;
+          return;
+        }
+
+        statusEl.textContent = '';
+        postsEl.innerHTML = posts.map(renderPostCard).join('');
+
+      } catch (err) {
+        statusEl.className = 'error';
+        statusEl.textContent = `⚠️ Failed to load posts: ${err.message}. Is the server running on ${API_BASE_URL}?`;
+      }
+    }
+
+    function renderPostCard(post) {
+      const date = new Date(post.createdAt).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      const tagsHtml = (post.tags || [])
+        .map(tag => `<span class="tag">${escapeHtml(tag)}</span>`)
+        .join('');
+
+      return `
+        <div class="post-card">
+          <div class="post-title">${escapeHtml(post.title)}</div>
+          <div class="post-meta">
+            <span>✍️ ${escapeHtml(post.author)}</span>
+            <span>📅 ${date}</span>
+          </div>
+          <div class="post-content">${escapeHtml(post.content)}</div>
+          <div class="post-tags">${tagsHtml}</div>
+        </div>
+      `;
+    }
+
+    // Basic HTML escaping to avoid XSS when rendering user content
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Load posts as soon as the page opens
+    loadPosts();
+  </script>
+
+</body>
+</html>
